@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+psycopg[binary,pool]
+python-dotenv
+argon2-cffi
+python-multipart
+openpyxl
