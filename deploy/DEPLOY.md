@@ -30,7 +30,7 @@
    nano .env
    ```
 
-   設定真正的 `SITE_DOMAIN`。建議使用 `openssl rand -hex 32` 產生 `POSTGRES_PASSWORD`，避免連線 URL 中的保留字元造成解析問題。不要把真實 `.env` 提交到 Git。
+   設定真正的 `SITE_DOMAIN`。使用 `openssl rand -hex 32` 產生 `POSTGRES_PASSWORD`，避免連線 URL 保留字元造成解析問題。不要把真實 `.env` 提交到 Git。若需要寄送重設密碼與候補通知信，請在 `.env` 填入 SMTP_HOST、SMTP_PORT、SMTP_USER、SMTP_PASSWORD、MAIL_FROM。
 
 3. 建置並啟動：
 
@@ -68,10 +68,6 @@ docker compose up -d --build
 ## 備份
 
 排程會每天使用 `pg_dump` 將備份放入 Docker volume `backup_data`，保留 30 天。此 volume 與資料庫 volume 一樣仍位於同一台 VPS；正式環境必須另外將備份複製到異地主機或物件儲存，並定期演練還原。不要把同一台 VPS 的 volume 當成異地備份。
-
-## 郵件重設密碼
-
-另行設定 `SMTP_HOST`、`SMTP_PORT`、`SMTP_USER`、`SMTP_PASSWORD`、`MAIL_FROM`，並實際測試郵件寄送。未設定 SMTP 時，重設連結只會輸出在後端日誌，不會寄信。
 
 ## 安全注意事項
 
