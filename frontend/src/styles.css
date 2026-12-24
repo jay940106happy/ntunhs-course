@@ -1,0 +1,25 @@
+* { box-sizing: border-box; margin: 0; }
+body { background: #f4f6f8; color: #1f2937; font: 14px/20px 'Noto Sans TC', sans-serif; }
+#root { min-height: 100vh; display: flex; flex-direction: column; }
+header { height: 64px; padding: 0 32px; display: flex; align-items: center; gap: 12px; background: #1f7a6d; color: #fff; font-size: 20px; font-weight: 700; }
+.logo { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; background: #ffffff1a; }
+main { flex: 1; padding: 150px 16px 32px; }
+footer { min-height: 38px; padding: 8px 32px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; color: #667085; font-size: 11px; }
+.card { max-width: 456px; margin: 0 auto; padding: 32px; display: flex; flex-direction: column; gap: 24px; background: #fff; border: 1px solid #dde3e8; border-radius: 12px; box-shadow: 0 4px 18px #1f29370d; }
+.center { align-items: center; text-align: center; gap: 16px; }
+h1 { font-size: 26px; line-height: 36px; margin-bottom: 8px; }
+.muted { color: #667085; line-height: 22px; }
+label { display: flex; flex-direction: column; gap: 8px; font-weight: 500; }
+label + label { margin-top: -8px; }
+.input { height: 44px; padding: 0 12px; display: flex; align-items: center; gap: 12px; border: 1px solid #dde3e8; border-radius: 8px; }
+.input:focus-within { border-color: #1f7a6d; box-shadow: 0 0 0 2px #1f7a6d33; }
+input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; color: inherit; }
+button { font: inherit; border: 0; cursor: pointer; }
+.eye { width: 32px; height: 32px; display: grid; place-items: center; background: none; }
+.primary { width: 100%; height: 44px; border-radius: 8px; background: #1f7a6d; color: #fff; font-weight: 700; }
+.primary:disabled { opacity: .6; }
+button:focus-visible { outline: 2px solid #1f7a6d; outline-offset: 2px; }
+.badge { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: #eaf5f1; }
+.error { display: flex; gap: 10px; padding: 12px; margin-bottom: -8px; background: #fff1f1; border: 1px solid #f1cdd0; border-radius: 8px; color: #a42d36; font-size: 13px; }
+.error strong { display: block; font-size: 14px; margin-bottom: 4px; }
+@media (max-width: 600px) { main { padding-top: 32px; } header { padding: 0 16px; } }
