@@ -144,3 +144,15 @@ button:focus-visible { outline: 2px solid #1f7a6d; outline-offset: 2px; }
 @media (max-width: 1000px) { .course-layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) { .course-layout .course-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .student-name { display: none; } }
 @media (max-width: 390px) { .course-layout .course-fields { grid-template-columns: minmax(0, 1fr); } .site-title { font-size: 16px; } }
+
+.simulation-panel { margin-top: 16px; padding-top: 14px; border-top: 1px solid #d7dfe8; display: grid; gap: 10px; }
+.simulation-panel h3 { font-size: 16px; line-height: 24px; }
+.simulation-panel h4 { font-size: 15px; margin-bottom: 8px; }
+.simulation-course { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-width: 0; border: 1px solid #d7dfe8; border-radius: 8px; padding: 10px; margin: 0 0 8px; }
+.simulation-course legend { grid-column: 1 / -1; padding-inline: 4px; font-weight: 700; color: #176457; }
+.simulation-course label { min-width: 0; gap: 4px; font-size: 12px; color: #415168; }
+.simulation-course input { width: 100%; min-height: 40px; padding: 6px 8px; border: 1px solid #d7dfe8; border-radius: 6px; font: inherit; }
+.simulation-course input:focus-visible { outline: 2px solid #1f7a6d; outline-offset: 2px; }
+.simulation-results { padding: 12px; border: 1px solid #c7e2d9; border-radius: 8px; background: #f6faf9; }
+.simulation-results > p { margin-bottom: 8px; }
+@media (max-width: 600px) { .simulation-course { grid-template-columns: minmax(0, 1fr); } }
