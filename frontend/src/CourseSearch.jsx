@@ -163,9 +163,9 @@ export default function CourseSearch() {
     } finally { setExporting(false) }
   }
 
-  async function add(course, confirmConflict = false) {
+  async function add(course) {
     const hits = clashes(course, list?.items ?? [])
-    if (!confirmConflict && hits.length) { setWarning({ course, hits }); return }
+    if (hits.length) { setWarning({ course, hits }); return }
     setPending(course.id)
     setNotice(null)
     try {
