@@ -22,8 +22,8 @@ class PreselectionLogicTests(unittest.TestCase):
 
 class ApiRouteContractTests(unittest.TestCase):
     def test_student_routes_are_registered(self):
-        routes = {(route.path, method) for route in app.routes
-                  for method in getattr(route, "methods", set())}
+        routes = {(path, method.upper()) for path, operations in app.openapi()["paths"].items()
+                  for method in operations}
         expected = {
             ("/api/auth/login", "POST"),
             ("/api/auth/logout", "POST"),
