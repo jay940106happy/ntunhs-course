@@ -36,6 +36,10 @@ class ApiRouteContractTests(unittest.TestCase):
         }
         self.assertTrue(expected.issubset(routes), f"Missing routes: {expected - routes}")
 
+    def test_search_filter_contract(self):
+        parameters = {item["name"] for item in app.openapi()["paths"]["/api/offerings"]["get"]["parameters"]}
+        self.assertTrue({"division", "degree", "grade", "className", "classroom", "seats"}.issubset(parameters))
+
 
 if __name__ == "__main__":
     unittest.main()
