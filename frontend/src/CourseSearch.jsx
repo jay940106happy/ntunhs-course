@@ -41,7 +41,7 @@ function CourseRow({ course, added, pending, disabled, queued, warning, onAdd, o
       </td>
     </tr>{warning && <tr className="course-warning"><td colSpan={8}><div className="course-buttons">
       <span role="alert">與{warning.map((hit) => `「${hit.name}」${weekdays[hit.weekday - 1]} ${hit.periods.join('、')} 節`).join('、')}衝堂</span>
-      <button className="course-button primary" disabled={disabled} onClick={onConfirm}>仍要加入</button>
+      <button className="course-button primary" disabled={disabled} onClick={onConfirm} >知道了</button>
       <button className="course-button" onClick={onCancel}>取消</button>
     </div></td></tr>}</Fragment>
   )
@@ -170,7 +170,7 @@ export default function CourseSearch() {
     setNotice(null)
     try {
       const list = await api(`${preselection(course.term)}/items`, {
-        method: 'POST', body: { offeringId: course.id, confirmConflict },
+        method: 'POST', body: { offeringId: course.id },
       })
       setLists((previous) => ({ ...previous, [course.term]: list }))
       setQueue((previous) => ({ ...previous, [course.id]: { position: null } }))
@@ -289,7 +289,7 @@ export default function CourseSearch() {
             <tbody>
               {results?.items.length ? results.items.map((course) => <CourseRow key={course.id} course={course} added={added.has(course.id)}
                 pending={pending === course.id} disabled={pending !== null || currentTerm?.archived} queued={queue[course.id] ? !!queue[course.id].position : course.isWaitlisted}
-                warning={warning?.course.id === course.id ? warning.hits : null} onConfirm={() => add(course, true)} onCancel={() => setWarning(null)}
+                warning={warning?.course.id === course.id ? warning.hits : null} onConfirm={() => setWarning(null)} onCancel={() => setWarning(null)}
                 onAdd={(item, remaining, queued) => queued ? waitlist(item, 'DELETE') : remaining !== null && remaining <= 0 ? waitlist(item, 'GET') : add(item)} />)
                 : <tr><td colSpan={8} className="course-empty" role={metaError || searchError ? 'alert' : 'status'}>
                   {metaError || searchError || (results ? '沒有符合條件的課程。' : meta && !ready ? '目前沒有可查詢的學期。' : '載入課程中…')}
