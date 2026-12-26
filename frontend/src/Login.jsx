@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api, isDemoPreview } from './api'
+import { api, isAdminPreview, isDemoPreview } from './api'
 import eye from './assets/eye.svg'
 import alertIcon from './assets/alert.svg'
 
@@ -14,8 +14,8 @@ export default function Login({ onSuccess }) {
     e.preventDefault()
     setBusy(true)
     try {
-      await api('/auth/login', { method: 'POST', body: { loginId, password } })
-      onSuccess()
+      const { user } = await api('/auth/login', { method: 'POST', body: { loginId, password } })
+      onSuccess(user)
     } catch (err) {
       setError(err)
       setPassword('')
@@ -37,6 +37,11 @@ export default function Login({ onSuccess }) {
         setPassword('preview')
         setError(null)
       }}>填入示範帳密</button>}
+      {isAdminPreview && <button className="course-button" type="button" onClick={() => {
+        setLoginId('admin-demo')
+        setPassword('preview')
+        setError(null)
+      }}>填入管理者展示帳密</button>}
       <label>校務帳號
         <span className="input">
           <input value={loginId} onChange={(e) => setLoginId(e.target.value)} autoComplete="username" maxLength={30} required />
