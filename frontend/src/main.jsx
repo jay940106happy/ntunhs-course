@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { api } from './api'
 import Login from './Login'
@@ -8,12 +8,31 @@ import cap from './assets/cap.svg'
 import check from './assets/check.svg'
 import './styles.css'
 
+const AdminApp = lazy(() => import('./admin/AdminApp'))
+const ResetPassword = lazy(() => import('./admin/ResetPassword'))
+
 function App() {
   const [view, setView] = useState('loading') // loading | login | success | courses
+  const [admin, setAdmin] = useState(null)
+  const resetRoute = location.pathname.endsWith('/reset-password')
 
   useEffect(() => {
-    api('/me').then(() => setView('courses')).catch(() => setView('login'))
-  }, [])
+    if (resetRoute) return
+    api('/me').then((user) => {
+      if (user.role === 'ADMIN') { setAdmin(user); setView('admin') }
+      else setView('courses')
+    }).catch(() => setView('login'))
+  }, [resetRoute])
+
+  function signIn(user) {
+    if (user?.role === 'ADMIN') { setAdmin(user); setView('admin') }
+    else setView('success')
+  }
+
+  if (resetRoute) return <Suspense fallback={<main role="status">載入中…</main>}><ResetPassword /></Suspense>
+  if (view === 'admin') return <Suspense fallback={<main role="status">載入管理後台…</main>}>
+    <AdminApp user={admin} onLogout={() => { setAdmin(null); setView('login') }} />
+  </Suspense>
 
   return (
     <>
@@ -21,7 +40,7 @@ function App() {
         {view === 'courses' && <StudentHeader onLogout={() => { history.replaceState(null, '', `${location.pathname}${location.search}`); setView('login') }} />}
       </header>
       <main className={view === 'courses' ? 'course-main' : undefined}>
-        {view === 'login' && <Login onSuccess={() => setView('success')} />}
+        {view === 'login' && <Login onSuccess={signIn} />}
         {view === 'success' && (
           <section className="card center">
             <span className="badge"><img src={check} alt="" /></span>
