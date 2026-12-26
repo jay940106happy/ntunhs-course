@@ -250,7 +250,7 @@ export default function CourseSearch() {
 
       {schedulePage ? <>
         {feedback}
-        <div className="course-layout plan-layout"><Plan list={list} busy={pending !== null} onRemove={remove} onCheck={checkPlan} />
+        <div className="course-layout plan-layout"><Plan list={list} busy={pending !== null} onRemove={remove} onCheck={checkPlan} term={term} />
           <Schedule list={list} term={term} periods={meta?.periods} /></div>
       </> : <div className="course-layout"><div className="course-stack">
       <section className="course-panel" aria-labelledby="course-filters">
