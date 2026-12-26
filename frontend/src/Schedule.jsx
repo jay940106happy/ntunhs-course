@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { api } from './api'
 
 export const weekdays = ['週一', '週二', '週三', '週四', '週五', '週六', '週日']
 export const slotText = (course) => course.slots?.map(({ weekday, periods }) => `${weekdays[weekday - 1]} ${periods.join('、')} 節`).join('／') || '時段未公布'
@@ -56,9 +57,67 @@ export function Schedule({ list, term, periods, preview, link }) {
   </aside>
 }
 
-export function Plan({ list, busy, onRemove, onCheck }) {
+export function Plan({ list, busy, onRemove, onCheck, term }) {
   const credits = list?.credits ?? { total: 0 }
   const hasLimit = credits.max != null
+  const itemKey = (list?.items ?? []).map(({ itemId }) => itemId).join(',')
+  const [parameters, setParameters] = useState({})
+  const [simulation, setSimulation] = useState(null)
+  const [simBusy, setSimBusy] = useState(false)
+  const [simError, setSimError] = useState('')
+
+  useEffect(() => {
+    const initial = Object.fromEntries((list?.items ?? []).map(({ itemId, offering }) => [
+      itemId,
+      {
+        seats: String(offering.capacity ?? 0),
+        applicants: String(Math.max(1, offering.enrolled ?? offering.capacity ?? 1)),
+        waitlistSeats: '0',
+      },
+    ]))
+    setParameters(initial)
+    setSimulation(null)
+    setSimError('')
+  }, [list?.term, itemKey])
+
+  function updateParameter(itemId, field, value) {
+    setParameters((previous) => ({
+      ...previous,
+      [itemId]: { ...previous[itemId], [field]: value },
+    }))
+  }
+
+  async function runSimulation(event) {
+    event.preventDefault()
+    setSimBusy(true)
+    setSimError('')
+    try {
+      const items = (list?.items ?? []).map(({ itemId }) => {
+        const values = parameters[itemId] ?? {}
+        return {
+          itemId,
+          seats: Number(values.seats),
+          applicants: Number(values.applicants),
+          waitlistSeats: Number(values.waitlistSeats),
+        }
+      })
+      if (items.some((item) => !Number.isInteger(item.seats) || item.seats < 0
+        || !Number.isInteger(item.applicants) || item.applicants < 1
+        || !Number.isInteger(item.waitlistSeats) || item.waitlistSeats < 0)) {
+        setSimError('請確認名額、申請人數及備取名額都是有效的非負整數（申請人數至少 1）。')
+        return
+      }
+      const result = await api('/simulations', { method: 'POST', body: { term, items } })
+      setSimulation(result)
+    } catch (error) {
+      setSimError(error.suggestion ? `${error.message}。${error.suggestion}` : error.message)
+    } finally {
+      setSimBusy(false)
+    }
+  }
+
+  const resultLabels = { ADMITTED: '模擬中選', WAITLISTED: '模擬備取', REJECTED: '模擬未中選' }
+
   return <section className="course-panel plan">
     <div className="course-panel-heading"><h2>我的預選清單</h2><a href="#courses">返回查詢</a></div>
     <p>已加入 {list?.items.length ?? 0} 門課程</p>
@@ -72,10 +131,53 @@ export function Plan({ list, busy, onRemove, onCheck }) {
         <span>{offering.credits} 學分{conflictsWith?.length ? ' · 衝堂' : ''}</span></div>
       <button className="course-button" disabled={busy || list.readOnly} onClick={() => onRemove(itemId)} aria-label={`移除：${offering.nameZh}`}>移除</button>
     </article>)}
-    <button className="course-button primary" disabled={busy || !list} onClick={onCheck}>檢查衝堂與學分</button>
+    <div className="course-buttons">
+      <button className="course-button" disabled={busy || !list} onClick={onCheck}>檢查衝堂與學分</button>
+    </div>
+
+    <div className="simulation-panel">
+      <h3>預選結果模擬</h3>
+      <p className="muted">設定各課程名額與申請人數，模擬隨機排序結果。這不是正式選課或校方抽籤結果。</p>
+      {list?.blockReasons?.length > 0 && <p role="alert" className="course-feedback--error">
+        目前無法開始模擬：{list.blockReasons.map(({ message }) => message).join('；')}
+      </p>}
+      {!list?.items?.length ? <p className="muted">請先從課程查詢加入課程。</p> : <form onSubmit={runSimulation}>
+        {(list.items ?? []).map(({ itemId, offering }) => <fieldset className="simulation-course" key={itemId}>
+          <legend>{offering.nameZh}（{offering.credits} 學分）</legend>
+          <label>正取名額
+            <input type="number" min="0" max="100000" step="1" required
+              value={parameters[itemId]?.seats ?? ''} onChange={(event) => updateParameter(itemId, 'seats', event.target.value)} />
+          </label>
+          <label>申請人數（含自己）
+            <input type="number" min="1" max="100000" step="1" required
+              value={parameters[itemId]?.applicants ?? ''} onChange={(event) => updateParameter(itemId, 'applicants', event.target.value)} />
+          </label>
+          <label>備取名額
+            <input type="number" min="0" max="100000" step="1" required
+              value={parameters[itemId]?.waitlistSeats ?? ''} onChange={(event) => updateParameter(itemId, 'waitlistSeats', event.target.value)} />
+          </label>
+        </fieldset>)}
+        <button className="course-button primary" disabled={simBusy || !list.canSimulate || list.readOnly}>
+          {simBusy ? '模擬中…' : '開始模擬抽籤'}
+        </button>
+      </form>}
+      {simError && <p role="alert" className="course-feedback--error">{simError}</p>}
+      {simulation && <section className="simulation-results" aria-live="polite">
+        <h4>模擬結果</h4>
+        <p>中選 {simulation.summary.admitted} 門・備取 {simulation.summary.waitlisted} 門・未中選 {simulation.summary.rejected} 門</p>
+        {simulation.items.map((item) => <article className="plan-item" key={item.offeringId}>
+          <div><strong>{item.offering.nameZh}｜{resultLabels[item.result]}</strong>
+            <p className="muted">{item.reason}</p>
+            <span>估計中選機率：{(item.probability * 100).toFixed(1)}%{item.waitlistPosition ? `・備取第 ${item.waitlistPosition} 位` : ''}</span>
+          </div>
+        </article>)}
+        {simulation.suggestions?.map((tip) => <p className="muted" key={tip}>{tip}</p>)}
+        <p className="muted">模擬編號：{simulation.id}｜隨機種子：{simulation.seed}</p>
+        <p className="muted">{simulation.notice}</p>
+      </section>}
+    </div>
   </section>
 }
-
 export function WaitlistDialog({ course, info, busy, onClose, onConfirm }) {
   const dialog = useRef(null)
   const [validation, setValidation] = useState('')
