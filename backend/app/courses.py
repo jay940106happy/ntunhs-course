@@ -62,6 +62,8 @@ def meta(user: User, db: Db):
                   for t in rows(db, "SELECT * FROM terms ORDER BY code DESC")],
         "departments": [dict(d) for d in rows(db, "SELECT id, name FROM departments ORDER BY id")],
         "programs": values("program"), "categories": values("category"),
+        "grades": values("grade"), "classes": values("class_name"),
+        "classrooms": [r["classroom"] for r in rows(db, "SELECT DISTINCT classroom FROM offerings WHERE classroom IS NOT NULL AND deleted_at IS NULL ORDER BY classroom")],
         "periods": [{"period": p["period"], "start": p["start_time"], "end": p["end_time"]}
                     for p in rows(db, "SELECT * FROM periods ORDER BY period")]}
 
@@ -76,7 +78,10 @@ def teachers(user: User, db: Db, term: str):
 @router.get("/offerings")
 def search(user: User, db: Db, page: Page, term: str,
            department_id: Annotated[int | None, Query(alias="departmentId")] = None,
-           program: str | None = None, grade: int | None = None, category: str | None = None,
+           program: str | None = None, division: str | None = None, degree: str | None = None,
+           grade: int | None = None, category: str | None = None,
+           class_name: Annotated[str | None, Query(alias="className", max_length=80)] = None,
+           classroom: str | None = None, seats: str | None = None,
            teacher_id: Annotated[int | None, Query(alias="teacherId")] = None,
            weekday: Annotated[int | None, Query(ge=1, le=7)] = None,
            period: Annotated[int | None, Query(ge=1, le=14)] = None,
@@ -86,6 +91,15 @@ def search(user: User, db: Db, page: Page, term: str,
         if value not in (None, ""):
             where.append(f"{column}=%s")
             args.append(value)
+    for column, value in (("o.program", division), ("o.program", degree),
+                          ("o.class_name", class_name), ("o.classroom", classroom)):
+        if value and value.strip():
+            where.append(f"{column} ILIKE %s")
+            args.append(like(value.strip()))
+    if seats == "available":
+        where.append("o.enrolled IS NOT NULL AND o.enrolled < o.capacity")
+    elif seats == "full":
+        where.append("o.enrolled IS NOT NULL AND o.enrolled >= o.capacity")
     if teacher_id is not None:
         where.append("EXISTS (SELECT 1 FROM offering_teachers x WHERE x.offering_id=o.id AND x.teacher_id=%s)")
         args.append(teacher_id)
