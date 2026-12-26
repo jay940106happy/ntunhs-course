@@ -33,7 +33,7 @@ def to_json(db, found, detail=False):
         item = {
             "id": o["id"], "term": o["term_code"], "fullCode": o["full_code"], "nameZh": o["name_zh"], "nameEn": o["name_en"],
             "credits": o["credits"], "category": o["category"], "departmentId": o["department_id"],
-            "department": o["department"], "program": o["program"], "grade": o["grade"], "className": o["class_name"],
+            "department": o["department"], "program": o["program"], "grade": o["grade"], "weekMask": o["week_mask"], "className": o["class_name"],
             "teachers": [t["name"] for t in teachers[o["id"]]], "classroom": o["classroom"], "weekText": o["week_text"],
             "slots": group_slots(slots[o["id"]]), "capacity": o["capacity"], "capacitySource": o["capacity_source"],
             "enrolled": o["enrolled"], "isFull": o["enrolled"] is not None and o["enrolled"] >= o["capacity"],
