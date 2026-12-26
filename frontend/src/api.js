@@ -1,5 +1,6 @@
 export const isDemoPreview = import.meta.env.MODE === 'github-pages'
   || (import.meta.env.DEV && import.meta.env.MODE === 'figma-preview')
+export const isAdminPreview = import.meta.env.DEV && import.meta.env.MODE === 'figma-preview'
 
 export async function api(path, { method = 'GET', body } = {}) {
   if (isDemoPreview) {
@@ -7,11 +8,11 @@ export async function api(path, { method = 'GET', body } = {}) {
     return previewRequest(path, { method, body })
   }
 
+  const multipart = body instanceof FormData
   const res = await fetch(`/api${path}`, {
     method,
-    credentials: 'same-origin',
-    headers: body && { 'Content-Type': 'application/json' },
-    body: body && JSON.stringify(body),
+    headers: body != null && !multipart ? { 'Content-Type': 'application/json' } : undefined,
+    body: multipart ? body : body == null ? undefined : JSON.stringify(body),
   })
   if (res.status === 204) return null
   const data = await res.json().catch(() => null)
