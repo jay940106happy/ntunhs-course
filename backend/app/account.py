@@ -177,3 +177,9 @@ def notifications(user: User, db: Db, page: Page):
 def read_notification(notification_id: int, user: User, db: Db):
     db.execute("UPDATE notifications SET read_at=now() WHERE id=%s AND user_id=%s AND read_at IS NULL",
                (notification_id, user["id"]))
+
+
+@router.post("/me/notifications/read-all", status_code=204)
+def read_all_notifications(user: User, db: Db):
+    """只標記目前登入者的通知，不能影響其他帳號。"""
+    db.execute("UPDATE notifications SET read_at=now() WHERE user_id=%s AND read_at IS NULL", (user["id"],))
