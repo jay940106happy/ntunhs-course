@@ -18,6 +18,7 @@ const demoOfferings = [
   className: ['健照二甲', '資管三甲', '通識三甲', '資管三甲', '資管三乙', '資管三甲'][index] }))
 
 let signedIn = false
+let adminSession = null
 const selected = new Set(['demo-4'])
 const queue = new Map()
 const initialNotification = () => ({ id: 1, message: '資訊素養名額緊張，請留意剩餘名額。', courseCode: 'IM105', term: demoTerm.code, readAt: null, createdAt: new Date().toISOString() })
@@ -48,6 +49,20 @@ function previewError(message, suggestion) {
 
 export function previewRequest(path, { method = 'GET', body } = {}) {
   const url = new URL(path, 'http://preview.invalid')
+  if (import.meta.env?.DEV && import.meta.env.MODE === 'figma-preview') {
+    if (method === 'POST' && url.pathname === '/auth/login' && body?.loginId === 'admin-demo') {
+      if (body.password !== 'preview') throw previewError('示範帳號或密碼錯誤', '請使用 admin-demo / preview')
+      signedIn = false
+      return import('./admin/admin-preview.js').then(({ createAdminPreview }) => {
+        adminSession = createAdminPreview()
+        return { user: adminSession.user }
+      })
+    }
+    if (adminSession) {
+      if (method === 'POST' && url.pathname === '/auth/logout') { adminSession = null; return null }
+      return adminSession.request(url, method, body)
+    }
+  }
   if (signedIn) {
     const wait = url.pathname.match(/^\/offerings\/([^/]+)\/waitlist$/)
     if (wait) {
