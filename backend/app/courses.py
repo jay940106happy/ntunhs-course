@@ -94,7 +94,7 @@ def search(user: User, db: Db, page: Page, term: str,
     for column, value in (("o.program", division), ("o.program", degree),
                           ("o.class_name", class_name), ("o.classroom", classroom)):
         if value and value.strip():
-            where.append(f"{column} ILIKE %s ESCAPE '\\\\'")
+            where.append(f"{column} ILIKE %s")
             args.append(like(value.strip()))
     if seats == "available":
         where.append("o.enrolled IS NOT NULL AND o.enrolled < o.capacity")
