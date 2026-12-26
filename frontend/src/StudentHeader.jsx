@@ -1,7 +1,9 @@
+import { Account } from './Account'
 import { useEffect, useRef, useState } from 'react'
 import { api } from './api'
 
-export default function StudentHeader({ onLogout }) {
+export default function StudentHeader({ onLogout, notificationsOnly = false }) {
+  const [settings,setSettings] = useState(false)
   const [user, setUser] = useState(null)
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState(null)
@@ -41,8 +43,11 @@ export default function StudentHeader({ onLogout }) {
     finally { setBusy(false) }
   }
   return <div className="student-header">
+    {!notificationsOnly && <>
     {user && <span className="student-name">{[user.name, user.department, user.grade && `${user.grade} 年級`].filter(Boolean).join(' ｜ ')}</span>}
-    <button className="header-button" disabled={busy} onClick={() => action('/auth/logout', true)}>登出</button>
+    {settings && <Account onClose={() => { setSettings(false); refresh() }}/>}
+    <button className="header-button" onClick={() => setSettings(true)}>個人設定</button>
+    <button className="header-button" disabled={busy} onClick={() => action('/auth/logout', true)}>登出</button></>}
     <button ref={bell} className="header-button bell" aria-expanded={open} aria-controls="notification-panel"
       aria-label={`通知${user?.unreadNotifications ? `，${user.unreadNotifications} 則未讀` : ''}`}
       onClick={() => { setMessage(''); setOpen(!open) }}>

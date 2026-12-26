@@ -1,3 +1,4 @@
+import { CourseDetails } from './Account'
 import { Fragment, useEffect, useState } from 'react'
 import { api, isDemoPreview } from './api'
 import { clashes, exportCourses, Plan, Schedule, WaitlistDialog, weekdays } from './Schedule'
@@ -16,15 +17,15 @@ function SelectField({ label, options, value, onChange }) {
   )
 }
 
-function CourseRow({ course, added, pending, disabled, queued, warning, onAdd, onConfirm, onCancel }) {
+function CourseRow({ course, added, pending, disabled, queued, warning, onDetails, onFull, onAdd, onConfirm, onCancel }) {
   const { nameZh, fullCode, category, credits, teachers, slots, classroom, enrolled, capacity } = course
   const remaining = enrolled == null || capacity == null ? null : capacity - enrolled
   const state = warning ? ['tight', '衝堂'] : queued ? ['queue', '候補中'] : remaining == null ? ['unknown', '未公布'] : remaining <= 0 ? ['full', '額滿'] : remaining <= 5 ? ['tight', '名額緊張'] : ['open', '可加選']
   const full = remaining !== null && remaining <= 0
-  const action = added ? '已加入預選' : queued && full ? '取消候補' : full ? '加入候補' : '＋ 加入預選'
+  const action = full && queued ? '取消候補' : added ? '已加入預選' : queued && full ? '取消候補' : full ? '加入候補' : '＋ 加入預選'
   return (
     <Fragment><tr className={warning ? 'course-warning' : undefined}>
-      <th scope="row"><strong>{nameZh}</strong><span className="course-secondary">{fullCode}{category && ` · ${category}`}</span></th>
+      <th scope="row"><button className="text-link" onClick={() => onDetails(course)}>{nameZh}</button><span className="course-secondary">{fullCode}{category && ` · ${category}`}</span></th>
       <td>{course.className || '—'}</td>
       <td>{credits ?? '—'}</td>
       <td>{teachers?.join('、') || '未公布'}</td>
@@ -34,10 +35,11 @@ function CourseRow({ course, added, pending, disabled, queued, warning, onAdd, o
       <td className="course-count">{enrolled ?? '—'} / {capacity ?? '—'}</td>
       <td><span className={`course-tag course-tag--${state[0]}`}>{state[1]}</span></td>
       <td className="course-action">
-        <button type="button" className={action.startsWith('＋') ? 'course-button primary' : 'course-button'} disabled={disabled || added || !!warning}
+        <button type="button" className={action.startsWith('＋') ? 'course-button primary' : 'course-button'} disabled={disabled || (added && !queued) || !!warning}
           aria-label={`${action}：${nameZh}`} onClick={() => onAdd(course, remaining, queued && full)}>
           {pending ? '處理中…' : action}
         </button>
+        {full && !added && <button type="button" className="course-button" disabled={disabled} onClick={() => onFull(course)}>額滿仍預選</button>}
       </td>
     </tr>{warning && <tr className="course-warning"><td colSpan={8}><div className="course-buttons">
       <span role="alert">與{warning.map((hit) => `「${hit.name}」${weekdays[hit.weekday - 1]} ${hit.periods.join('、')} 節`).join('、')}衝堂</span>
@@ -48,6 +50,7 @@ function CourseRow({ course, added, pending, disabled, queued, warning, onAdd, o
 }
 
 export default function CourseSearch() {
+  const [details, setDetails] = useState(null)
   const [meta, setMeta] = useState(null)
   const [metaError, setMetaError] = useState('')
   const [draft, setDraft] = useState(() => defaults())
@@ -131,11 +134,12 @@ export default function CourseSearch() {
   useEffect(() => {
     if (!term) return
     let active = true
+    const cached = lists[term]
     api(preselection(term)).then((data) => {
-      if (active) setLists((previous) => ({ ...previous, [term]: previous[term] ?? data }))
-    }).catch(() => {}) // Some account roles can search without a preselection list.
+      if (active) setLists(previous => previous[term] === cached ? { ...previous, [term]: data } : previous)
+    }).catch(error => { if (active) setNotice({ error: true, text: error.message }) })
     return () => { active = false }
-  }, [term])
+  }, [term, schedulePage])
 
   function runSearch(filters, page = 1) {
     setSearchError('')
@@ -163,19 +167,21 @@ export default function CourseSearch() {
     } finally { setExporting(false) }
   }
 
-  async function add(course) {
+  async function add(course, confirmFull = false) {
+    if (confirmFull && !window.confirm('「' + course.nameZh + '」已額滿。仍加入清單供模擬？')) return
     const hits = clashes(course, list?.items ?? [])
     if (hits.length) { setWarning({ course, hits }); return }
     setPending(course.id)
     setNotice(null)
     try {
       const list = await api(`${preselection(course.term)}/items`, {
-        method: 'POST', body: { offeringId: course.id },
+        method: 'POST', body: { offeringId: course.id, confirmFull },
       })
       setLists((previous) => ({ ...previous, [course.term]: list }))
-      setQueue((previous) => ({ ...previous, [course.id]: { position: null } }))
+
       setWarning(null)
-      setNotice({ text: `已將「${course.nameZh}」加入預選。` })
+      const reminder = list.credits.status === 'BELOW_MIN' ? ' 尚差 ' + (list.credits.min - list.credits.total) + ' 學分達下限。' : ''
+      setNotice({ text: '已將「' + course.nameZh + '」加入預選。' + reminder })
     } catch (error) {
       if (error.code === 'TIME_CONFLICT' && error.details?.conflicts) setWarning({ course, hits: error.details.conflicts })
       else setNotice({ error: true, text: error.suggestion ? `${error.message}。${error.suggestion}` : error.message })
@@ -200,6 +206,7 @@ export default function CourseSearch() {
   }
 
   async function remove(itemId) {
+    if (!window.confirm('確定從預選清單移除此班次？')) return
     setPending(itemId)
     try {
       const next = await api(`${preselection(term)}/items/${itemId}`, { method: 'DELETE' })
@@ -207,6 +214,19 @@ export default function CourseSearch() {
       setNotice({ text: '已從預選清單移除課程。' })
     } catch (error) { setNotice({ error: true, text: error.message }) }
     finally { setPending(null) }
+  }
+
+  async function updatePlan(ids, confirmId) {
+    setPending('saving')
+    try {
+      const next = confirmId
+        ? await api(preselection(term) + '/items/' + confirmId + '/confirm', { method: 'POST' })
+        : await api(preselection(term) + '/order', { method: 'PUT', body: { itemIds: ids } })
+      setLists(previous => ({ ...previous, [term]: next }))
+      setNotice({ text: confirmId ? '已確認課程異動。' : '已儲存清單與志願序。' })
+    } catch (error) {
+      setNotice({ error: true, text: error.message + ' ' + (error.suggestion || '') })
+    } finally { setPending(null) }
   }
 
   async function checkPlan() {
@@ -231,6 +251,7 @@ export default function CourseSearch() {
     { key: 'term', label: '學期', options: (meta?.terms ?? []).map((item) => ({ value: item.code, label: item.code })) },
     { key: 'departmentId', label: '開課單位', options: [{ value: '', label: '全部開課單位' }, ...(meta?.departments ?? []).map((item) => ({ value: item.id, label: item.name }))] },
     { key: 'weekday', label: '上課時間', options: [{ value: '', label: '不限星期' }, ...weekdays.map((day, index) => ({ value: index + 1, label: day }))] },
+    { key: 'period', label: '節次', options: [option('', '不限節次'), ...(meta?.periods ?? []).map(p => option(p.period, '第 ' + p.period + ' 節　' + p.start))] },
     { key: 'division', label: '部別', options: choices('全部部別', ['日間部', '進修部']) },
     { key: 'degree', label: '學制', options: choices('全部學制', ['四技', '二技', '五專', '碩士', '博士']) },
     { key: 'grade', label: '年級', options: [option('', '全部年級'), ...(meta?.grades ?? []).map((grade) => option(grade, `${grade} 年級`))] },
@@ -243,14 +264,22 @@ export default function CourseSearch() {
   const feedback = notice && <p className={`course-feedback${notice.error ? ' course-feedback--error' : ''}`} role={notice.error ? 'alert' : 'status'}>{notice.text}</p>
   return (
     <div className="course-page">
+      {details && <CourseDetails course={details} onClose={() => setDetails(null)}/>}
       <div className="course-heading">
         <div><h1>{schedulePage ? '預選清單／模擬課表' : '課程查詢'}</h1><p className="muted">找到適合的課程，規劃你的新學期。</p></div>
+        {!schedulePage && <a className="course-button nav-link" href="#schedule">預選清單與模擬</a>}
         {currentTerm && <span className="course-term">{currentTerm.name}</span>}
       </div>
 
       {schedulePage ? <>
         {feedback}
-        <div className="course-layout plan-layout"><Plan list={list} busy={pending !== null} onRemove={remove} onCheck={checkPlan} term={term} />
+        {ready && <label className="term-picker">查看學期<select value={term || ''} disabled={pending !== null} onChange={e => {
+          const next = defaults(e.target.value)
+          setDraft(next)
+          setNotice(null)
+          runSearch(next)
+        }}>{meta.terms.map(t => <option key={t.code} value={t.code}>{t.name}{t.archived ? '（已封存）' : ''}</option>)}</select></label>}
+        <div className="course-layout plan-layout"><Plan key={term} periods={meta?.periods} onUpdate={updatePlan} list={list} busy={pending !== null} onRemove={remove} onCheck={checkPlan} term={term} />
           <Schedule list={list} term={term} periods={meta?.periods} /></div>
       </> : <div className="course-layout"><div className="course-stack">
       <section className="course-panel" aria-labelledby="course-filters">
@@ -290,9 +319,9 @@ export default function CourseSearch() {
               {results?.items.length ? results.items.map((course) => <CourseRow key={course.id} course={course} added={added.has(course.id)}
                 pending={pending === course.id} disabled={pending !== null || currentTerm?.archived} queued={queue[course.id] ? !!queue[course.id].position : course.isWaitlisted}
                 warning={warning?.course.id === course.id ? warning.hits : null} onConfirm={() => setWarning(null)} onCancel={() => setWarning(null)}
-                onAdd={(item, remaining, queued) => queued ? waitlist(item, 'DELETE') : remaining !== null && remaining <= 0 ? waitlist(item, 'GET') : add(item)} />)
+                onDetails={setDetails} onFull={item => add(item, true)} onAdd={(item, remaining, queued) => queued ? waitlist(item, 'DELETE') : remaining !== null && remaining <= 0 ? waitlist(item, 'GET') : add(item)} />)
                 : <tr><td colSpan={8} className="course-empty" role={metaError || searchError ? 'alert' : 'status'}>
-                  {metaError || searchError || (results ? '沒有符合條件的課程。' : meta && !ready ? '目前沒有可查詢的學期。' : '載入課程中…')}
+                  {metaError || searchError || (results ? '沒有符合條件的課程，請放寬查詢條件。' : meta && !ready ? '目前沒有可查詢的學期。' : '載入課程中…')}
                 </td></tr>}
             </tbody>
           </table>

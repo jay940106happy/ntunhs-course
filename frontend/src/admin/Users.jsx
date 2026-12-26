@@ -17,6 +17,7 @@ export default function Users({ user, departments }) {
   const row = dialog?.row
   const self = row?.id === user.id
   async function save(form) {
+    if (row && row.status !== 'DISABLED' && form.get('status') === 'DISABLED' && !window.confirm('確認停用「' + row.name + '」並結束登入？')) return
     const success = await action.run(async () => {
       if (dialog.kind === 'reset') return api(`/admin/users/${row.id}/password-reset`, { method: 'POST' })
       const fields = { name: fieldValue(form, 'name'), email: fieldValue(form, 'email'),

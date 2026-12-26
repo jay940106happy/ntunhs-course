@@ -156,3 +156,35 @@ button:focus-visible { outline: 2px solid #1f7a6d; outline-offset: 2px; }
 .simulation-results { padding: 12px; border: 1px solid #c7e2d9; border-radius: 8px; background: #f6faf9; }
 .simulation-results > p { margin-bottom: 8px; }
 @media (max-width: 600px) { .simulation-course { grid-template-columns: minmax(0, 1fr); } }
+
+.text-link { color:#14695d; background:transparent; text-decoration:underline; text-underline-offset:3px; padding:4px 0; text-align:left; font-weight:600; }
+.nav-link {display:inline-flex; align-items:center; text-decoration:none;}
+.setting-fields, .history {display:grid; gap:16px;}
+.setting-fields input,.seed-field {width:100%; border:1px solid #aebebc; border-radius:8px; padding:10px; background:white;}
+.setting-fields input:focus,.seed-field:focus {outline:2px solid #19695a;}
+.wait-dialog {font-size:16px; font-weight:400; line-height:1.6; overflow-wrap:anywhere;}
+.wait-dialog form {min-width:0; grid-template-columns:minmax(0,1fr);}
+.plan-item,.course-buttons,header {flex-wrap:wrap;}
+.plan-item .course-buttons {margin:0; padding:0;}
+.seat-info {grid-column:1/-1; color:#405864;}
+.history {border-top:1px solid #d7dfe8; padding-top:18px; margin-top:20px; min-width:0;}
+.history .admin-pager {display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.simulation-results .schedule {position:static; margin:15px 0;}
+.simulation-results {min-width:0; overflow-wrap:anywhere;}
+.course-table, .schedule-event,.schedule-grid :is(th,small),.admin-shell .admin-table {font-size:1rem;}
+.schedule-grid th:first-child {width:53px;}
+.course-action button + button {margin-top:6px;}
+.course-action {white-space:normal;}
+header {height:auto; min-height:64px; padding-block:8px;}
+@media (max-width:720px) {
+  header {gap:4px;}
+  .admin-top-right,.student-header {max-width:100%; gap:5px;}
+  .student-header .notification-panel {position:fixed; top:108px; right:10px; width:min(355px,95vw);z-index:30;}
+  .plan-item {align-items:start;}
+  .course-main {padding-inline:10px;}
+  .course-heading,.course-heading > div {flex-wrap:wrap;}
+  .schedule {overflow:auto;}
+  .schedule-grid {min-width:390px;}
+}
+.term-picker {flex-direction:row; align-items:center; gap:10px; margin:0 0 16px;}
+.term-picker select {padding:10px; border:1px solid #c5d6d2; border-radius:8px; background:white; font:inherit;}

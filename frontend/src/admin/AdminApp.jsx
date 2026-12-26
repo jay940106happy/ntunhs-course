@@ -1,3 +1,5 @@
+import { Account } from '../Account'
+import StudentHeader from '../StudentHeader'
 import { useEffect, useState } from 'react'
 import { api, isDemoPreview } from '../api'
 import cap from '../assets/cap.svg'
@@ -21,6 +23,7 @@ function activeSection() {
 }
 
 export default function AdminApp({ user, onLogout }) {
+  const [settings,setSettings] = useState(false)
   const [section, setSection] = useState(activeSection)
   const [revision, setRevision] = useState(0)
   const action = useAction()
@@ -39,7 +42,10 @@ export default function AdminApp({ user, onLogout }) {
     <header className="admin-top">
       <span className="logo"><img src={cap} alt="" /></span>
       <strong>北護課程查詢系統</strong><span className="admin-badge">管理者</span>
-      <div className="admin-top-right"><span>{user.name}</span><Button disabled={action.busy} onClick={async () => {
+      <div className="admin-top-right"><span>{user.name}</span>
+        <Button onClick={() => setSettings(true)}>個人設定</Button>
+        <StudentHeader notificationsOnly/>
+        {settings && <Account onClose={() => { setSettings(false); refresh() }}/>}<Button disabled={action.busy} onClick={async () => {
         if (await action.run(() => api('/auth/logout', { method: 'POST' }))) {
           history.replaceState(null, '', location.pathname + location.search)
           onLogout()
@@ -56,7 +62,7 @@ export default function AdminApp({ user, onLogout }) {
         {isDemoPreview && <p className="admin-demo" role="status">展示模式：變更僅保存在目前瀏覽器頁面，不寫入正式資料庫、不寄信。</p>}
         <Message notice={action.notice ?? (fetchError ? { error: true, text: fetchError.message } : null)} />
         {fetchError ? <Button onClick={refresh}>重新載入</Button>
-          : ready ? <Component key={section.key} user={user} terms={terms.data.items} departments={meta.data.departments} refresh={refresh} />
+          : ready ? <Component key={section.key} user={user} terms={terms.data.items} meta={meta.data} departments={meta.data.departments} refresh={refresh} />
             : <p role="status" className="admin-empty">載入管理資料中…</p>}
       </main>
     </div>

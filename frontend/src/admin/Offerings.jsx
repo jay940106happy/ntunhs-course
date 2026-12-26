@@ -1,3 +1,4 @@
+import { CourseDetails } from '../Account'
 import { useState } from 'react'
 import { api } from '../api'
 import { Button, Dialog, Field, Message, Panel, Pager, Table, fieldValue, numeric, optional, options, queryPath, useAction, useResource } from './ui'
@@ -22,7 +23,8 @@ export function parseSlots(text) {
   return [...slots].map(([weekday, periods]) => ({ weekday, periods: [...periods].sort((a, b) => a - b) }))
 }
 
-export default function Offerings({ terms, departments, refresh }) {
+export default function Offerings({ meta, terms, departments, refresh }) {
+  const [details,setDetails] = useState(null)
   const [filters, setFilters] = useState({ term: terms.find((term) => !term.archivedAt)?.code ?? terms[0]?.code ?? '', keyword: '', page: 1 })
   const [revision, setRevision] = useState(0)
   const [dialog, setDialog] = useState(null)
@@ -55,9 +57,13 @@ export default function Offerings({ terms, departments, refresh }) {
     action={<Button primary disabled={!allowed} onClick={() => open('new')}>＋ 新增班次</Button>}>
     <form className="admin-filters" onSubmit={(event) => {
       event.preventDefault(); const data = new FormData(event.currentTarget)
-      setFilters({ term: fieldValue(data, 'term'), keyword: fieldValue(data, 'keyword'), page: 1 })
+      setFilters({ ...Object.fromEntries(data), page: 1 })
     }}>
       <Field label="學期" name="term" defaultValue={term} choices={options(terms, 'code')} required />
+      <Field label="系所" name="departmentId" choices={[[ '', '全部系所'], ...options(departments)]}/>
+      <Field label="星期" name="weekday" choices={[[ '', '全部星期'], ...Array.from('一二三四五六日', (s,i) => [i+1,'週'+s])]}/>
+      <Field label="節次" name="period" choices={[[ '', '全部節次'], ...meta.periods.map(p => [p.period,'第 '+p.period+' 節'])]}/>
+      <Field label="課別" name="category" choices={[[ '', '全部課別'], ...meta.categories.map(c=>[c,c])]}/>
       <Field label="關鍵字" name="keyword" type="search" maxLength={100} placeholder="課名、課號或教師" />
       <Button primary type="submit">查詢</Button>
     </form>
@@ -67,11 +73,12 @@ export default function Offerings({ terms, departments, refresh }) {
     <Table label="開課班次" columns={['課程名稱／課號', '系所／班級', '學分', '教師', '已選／名額', '操作']}
       empty={search.loading ? '正在查詢課程…' : '沒有符合條件的課程。'}
       rows={(search.data?.items ?? []).map((course) => ({ id: course.id, cells: [
-        <>{course.nameZh}<small>{course.fullCode}</small></>, <>{course.department}<small>{course.className}</small></>,
+        <><button className="text-link" onClick={() => setDetails(course)}>{course.nameZh}</button><small>{course.fullCode}</small></>, <>{course.department}<small>{course.className}</small></>,
         course.credits, course.teachers.join('、') || '—', `${course.enrolled ?? '—'}／${course.capacity ?? '—'}`,
         <div className="course-buttons"><Button disabled={archived} onClick={() => open('edit', course)}>編輯</Button><Button disabled={archived} onClick={() => open('delete', course)}>移除</Button></div>,
       ] }))} />
     <Pager result={search.data} onPage={(page) => setFilters({ ...filters, page })} />
+    {details && <CourseDetails course={details} onClose={() => setDetails(null)}/>}
     {dialog && <Dialog title={dialog.kind === 'new' ? '新增班次' : dialog.kind === 'edit' ? '編輯班次' : '移除班次'}
       onClose={() => setDialog(null)} onSubmit={save} busy={action.busy} disabled={dialog.kind === 'edit' && !item}
       submit={dialog.kind === 'delete' ? '確認移除' : '儲存班次'}>
