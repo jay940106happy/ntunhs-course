@@ -16,10 +16,10 @@
 
 ## 初次部署
 
-1. 將 Repository 的 `develop` 分支 clone 到伺服器：
+1. 將 Repository 的 `codex/final-submission` 分支 clone 到伺服器：
 
    ```bash
-   git clone -b develop https://github.com/jay940106happy/ntunhs-course.git
+   git clone -b codex/final-submission https://github.com/jay940106happy/ntunhs-course.git
    cd ntunhs-course
    ```
 
@@ -30,7 +30,7 @@
    nano .env
    ```
 
-   設定真正的 `SITE_DOMAIN`。使用 `openssl rand -hex 32` 產生 `POSTGRES_PASSWORD`，避免連線 URL 保留字元造成解析問題。不要把真實 `.env` 提交到 Git。若需要寄送重設密碼與候補通知信，請在 `.env` 填入 SMTP_HOST、SMTP_PORT、SMTP_USER、SMTP_PASSWORD、MAIL_FROM。
+   設定真正的 `SITE_DOMAIN`。使用 `openssl rand -hex 32` 產生 `POSTGRES_PASSWORD`，避免連線 URL 保留字元造成解析問題。不要把真實 `.env` 提交到 Git。若需要寄送帳號設定與重設密碼信，請在 `.env` 填入 SMTP_HOST、SMTP_PORT、SMTP_USER、SMTP_PASSWORD、MAIL_FROM。
 
 3. 建置並啟動：
 
@@ -59,7 +59,7 @@
 ## 更新版本
 
 ```bash
-git pull origin develop
+git pull --ff-only origin codex/final-submission
 docker compose up -d --build
 ```
 

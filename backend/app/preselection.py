@@ -8,7 +8,20 @@ from fastapi import APIRouter
 from psycopg.types.json import Jsonb
 from pydantic import Field
 
-from .core import ApiError, Body, Db, Page, Student, iso, many, not_found, one, rows, tx, value
+from .core import (
+    ApiError,
+    Body,
+    Db,
+    Page,
+    Student,
+    iso,
+    many,
+    not_found,
+    one,
+    rows,
+    tx,
+    value,
+)
 from .courses import FROM, SELECT, get_offering, to_json
 
 router = APIRouter()

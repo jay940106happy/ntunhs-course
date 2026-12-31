@@ -87,10 +87,10 @@ def import_row(db, term, r, source="REMARK"):
                        (course_id, old["id"] if old else 0))
 
     teachers = [get_id(db, "teachers", n) for n in dict.fromkeys(x.strip() for x in r.get("教師", "").split(",")) if n]
-    val = dict(course_id=course_id, category=r["課別"], department_id=get_id(db, "departments", r["系所"]),
-               program=r["學制"], grade=int(r["年級"]), class_name=r["班級"], classroom=r.get("教室") or None,
-               week_text=r["上課週次"], week_mask=mask, capacity=capacity, capacity_source=source,
-               enrolled=enrolled, seats_as_of=r.get("資料時間") or "未提供", remark=r.get("備註") or None)
+    val = {"course_id": course_id, "category": r["課別"], "department_id": get_id(db, "departments", r["系所"]),
+               "program": r["學制"], "grade": int(r["年級"]), "class_name": r["班級"], "classroom": r.get("教室") or None,
+               "week_text": r["上課週次"], "week_mask": mask, "capacity": capacity, "capacity_source": source,
+               "enrolled": enrolled, "seats_as_of": r.get("資料時間") or "未提供", "remark": r.get("備註") or None}
     if old is None:
         val.update(term_code=term, full_code=code)
         oid = value(db, f"INSERT INTO offerings({','.join(val)}) VALUES ({','.join(['%s'] * len(val))}) RETURNING id",

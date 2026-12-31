@@ -51,7 +51,6 @@ export function previewRequest(path, { method = 'GET', body } = {}) {
   const url = new URL(path, 'http://preview.invalid')
   if (import.meta.env?.DEV && import.meta.env.MODE === 'figma-preview') {
     if (method === 'POST' && url.pathname === '/auth/login' && body?.loginId === 'admin-demo') {
-      if (body.password !== 'preview') throw previewError('示範帳號或密碼錯誤', '請使用 admin-demo / preview')
       signedIn = false
       return import('./admin/admin-preview.js').then(({ createAdminPreview }) => {
         adminSession = createAdminPreview()
@@ -90,8 +89,8 @@ export function previewRequest(path, { method = 'GET', body } = {}) {
       if (signedIn) return { ...demoUser, unreadNotifications: notifications.filter((item) => !item.readAt).length }
       throw previewError('尚未登入', '請使用示範帳號')
     case 'POST /auth/login':
-      if (body?.loginId !== 'demo' || body?.password !== 'preview') {
-        throw previewError('示範帳號或密碼錯誤', '請使用 demo / preview，勿輸入真實帳密')
+      if (body?.loginId !== 'demo') {
+        throw previewError('無此示範角色', '請選擇展示角色')
       }
       signedIn = true
       return { user: demoUser }

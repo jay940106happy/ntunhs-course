@@ -10,11 +10,15 @@ export default function Login({ onSuccess }) {
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
-  async function submit(e) {
+  function submit(e) {
     e.preventDefault()
+    return signIn({ loginId, password })
+  }
+
+  async function signIn(body) {
     setBusy(true)
     try {
-      const { user } = await api('/auth/login', { method: 'POST', body: { loginId, password } })
+      const { user } = await api('/auth/login', { method: 'POST', body })
       onSuccess(user)
     } catch (err) {
       setError(err)
@@ -41,24 +45,23 @@ export default function Login({ onSuccess }) {
     <button className="primary" disabled={busy}>寄送重設連結</button>
     <button className="course-button" type="button" onClick={() => setForgot(false)}>返回登入</button>
   </form>
+  if (isDemoPreview) return (
+    <section className="card">
+      <h1>課程系統展示</h1>
+      <p className="muted">僅使用瀏覽器內的示範資料，不需輸入帳號密碼。</p>
+      <button type="button" className="primary" disabled={busy}
+        onClick={() => signIn({ loginId: 'demo' })}>進入學生展示</button>
+      {isAdminPreview && <button type="button" className="course-button" disabled={busy}
+        onClick={() => signIn({ loginId: 'admin-demo' })}>進入管理者展示</button>}
+      {error && <p role="alert">{error.message}</p>}
+    </section>
+  )
+
   return (
     <form className="card" onSubmit={submit}>
-      <div>
-        <h1>{isDemoPreview ? '課程系統展示' : '選課模擬系統登入'}</h1>
-        <p className="muted">{isDemoPreview
-          ? '示範模式：帳號 demo，密碼 preview。請勿輸入真實帳密。'
-          : '請使用本系統發放的帳號與密碼登入。'}</p>
+      <div><h1>選課模擬系統登入</h1>
+        <p className="muted">請使用系統帳號登入，查詢課程並規劃課表。</p>
       </div>
-      {isDemoPreview && <button className="course-button" type="button" onClick={() => {
-        setLoginId('demo')
-        setPassword('preview')
-        setError(null)
-      }}>填入示範帳密</button>}
-      {isAdminPreview && <button className="course-button" type="button" onClick={() => {
-        setLoginId('admin-demo')
-        setPassword('preview')
-        setError(null)
-      }}>填入管理者展示帳密</button>}
       <label>帳號
         <span className="input">
           <input value={loginId} onChange={(e) => setLoginId(e.target.value)} autoComplete="username" maxLength={30} required />

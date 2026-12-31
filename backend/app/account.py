@@ -8,8 +8,24 @@ from argon2.exceptions import VerificationError
 from fastapi import APIRouter, BackgroundTasks, Response
 from pydantic import Field
 
-from .core import (SESSION_HOURS, ApiError, Body, Db, Page, User, audit, digest, iso, new_reset_link, notify_admins,
-                   one, send_reset_mail, tx, utc, value)
+from .core import (
+    SESSION_HOURS,
+    ApiError,
+    Body,
+    Db,
+    Page,
+    User,
+    audit,
+    digest,
+    iso,
+    new_reset_link,
+    notify_admins,
+    one,
+    send_reset_mail,
+    tx,
+    utc,
+    value,
+)
 
 router = APIRouter(tags=["登入與個人"])
 hasher = PasswordHasher()
@@ -64,6 +80,7 @@ def login(body: Login, response: Response, db: Db):
                 audit(db, u["id"], "LOGIN_FAILED")
                 if fails == MAX_FAILS:
                     db.execute("UPDATE users SET status='LOCKED' WHERE id=%s", (u["id"],))
+                    db.execute("DELETE FROM sessions WHERE user_id=%s", (u["id"],))
                     audit(db, u["id"], "ACCOUNT_LOCKED")
                     notify_admins(db, f"帳號 {u['login_id']}（{u['name']}）連續登入失敗 {MAX_FAILS} 次，已鎖定。")
             if fails >= MAX_FAILS:

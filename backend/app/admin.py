@@ -12,15 +12,32 @@ from fastapi import APIRouter, BackgroundTasks, Form, UploadFile
 from psycopg.types.json import Jsonb
 from pydantic import Field
 
-from .import_courses import check_header, ensure_term, import_row, import_rows
-
 from .account import check_email, user_json
-from .core import (TAIPEI, Admin, ApiError, Body, Db, Page, audit, iso, like, new_reset_link, not_found, notify, one, rows,
-                   send_reset_mail, to_db, tx, value)
-from .db import connect
+from .core import (
+    TAIPEI,
+    Admin,
+    ApiError,
+    Body,
+    Db,
+    Page,
+    audit,
+    iso,
+    like,
+    new_reset_link,
+    not_found,
+    notify,
+    one,
+    rows,
+    send_reset_mail,
+    to_db,
+    tx,
+    value,
+)
 from .courses import get_offering, to_json
-from .preselection import open_term, renumber
+from .db import connect
+from .import_courses import check_header, ensure_term, import_row, import_rows
 from .jobs import archive_term
+from .preselection import open_term, renumber
 
 router = APIRouter(prefix="/admin")
 MAX_UPLOAD = 20 * 1024 * 1024
@@ -147,12 +164,15 @@ def read_upload(name, data):
         reader = csv.DictReader(io.StringIO(text, newline=""))
         fields, found = reader.fieldnames, list(reader)
     elif ext == ".xlsx":
+        from contextlib import closing
+
         from openpyxl import load_workbook
         try:
-            sheet = load_workbook(io.BytesIO(data), read_only=True, data_only=True).worksheets[0]
-            table = [["" if c is None else str(c) for c in r] for r in sheet.iter_rows(values_only=True)]
-        except Exception:
-            raise ValueError("無法讀取 Excel 檔案，檔案可能已損毀")
+            with closing(load_workbook(io.BytesIO(data), read_only=True, data_only=True)) as book:
+                sheet = book.worksheets[0]
+                table = [["" if c is None else str(c) for c in r] for r in sheet.iter_rows(values_only=True)]
+        except Exception as exc:
+            raise ValueError("無法讀取 Excel 檔案，檔案可能已損毀") from exc
         fields = table[0] if table else []
         found = [dict(zip(fields, r)) for r in table[1:]]
     else:
@@ -245,10 +265,10 @@ def list_users(user: Admin, db: Db, page: Page, keyword: str = "", role: str = "
     if keyword.strip():
         where.append("(login_id ILIKE %s ESCAPE '\\' OR name ILIKE %s ESCAPE '\\')")
         args += [like(keyword.strip())] * 2
-    for column, value in (("role", role), ("status", status)):
-        if value:
+    for column, criterion in (("role", role), ("status", status)):
+        if criterion:
             where.append(f"{column}=%s")
-            args.append(value)
+            args.append(criterion)
     found, total = page.run(db, "SELECT *", f"FROM users WHERE {' AND '.join(where)}", "login_id", args)
     return page.result([user_json(db, u) for u in found], total)
 

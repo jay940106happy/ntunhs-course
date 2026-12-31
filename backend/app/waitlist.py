@@ -1,8 +1,7 @@
 """學生候補清單 API。候補僅供系統通知，不代表正式選課順位。"""
 from fastapi import APIRouter
-from pydantic import Field
 
-from .core import ApiError, Body, Db, Student, rows, one, tx
+from .core import ApiError, Body, Db, Student, one, tx
 from .courses import get_offering
 
 router = APIRouter(tags=["候補"])

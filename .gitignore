@@ -21,3 +21,7 @@ build/
 # Editors and OS
 .DS_Store
 Thumbs.db
+
+dist-pages/
+*.dump
+*.dump.tmp
