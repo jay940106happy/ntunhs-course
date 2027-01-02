@@ -8,6 +8,7 @@
     "build:pages": "vite build --mode github-pages --outDir dist-pages"
   },
   "dependencies": {
+    "@fontsource/noto-sans-tc": "6.0.2",
     "pdf-lib": "^1.17.1",
     "react": "18.3.1",
     "react-dom": "18.3.1"

@@ -56,14 +56,14 @@ npm ci
 npm run dev
 ```
 
-Vite 開發伺服器會將 `/api` 代理到 `http://localhost:8000`。API 文件：`http://localhost:8000/api/docs`。
+Vite 開發伺服器會將 `/api` 代理到 `http://localhost:8000`。在 backend/.env 加上 `API_DOCS=1` 後，API 文件位於 `http://localhost:8000/api/docs`（預設關閉，正式環境請勿開啟）。
 
 ## 展示站部署方式（Linux、Nginx、systemd）
 
 1. 在乾淨的版本目錄執行上述前後端安裝步驟。正式環境改用獨立服務帳號、正式資料庫和 HTTPS 網址，設定 COOKIE_SECURE=1、SITE_URL 與 BACKUP_DIR。為備份目錄配置服務帳號寫入權限，安裝相容的 pg_dump。另設定 SMTP_HOST、SMTP_PORT、SMTP_USER、SMTP_PASSWORD、MAIL_FROM，未設定郵件主機時不會寄信或記錄連結。
 2. 從 frontend 執行 `npm ci` 與 `npm run build`。將 dist 內容放至專案專用網站目錄。首次匯入與建帳在 backend 執行，正式服務不加 --reload。
 3. 以 systemd 管理後端，WorkingDirectory 指向 backend，ExecStart 使用虛擬環境中 Python 的絕對路徑，接 `-m uvicorn app.main:app --host 127.0.0.1 --port 8115`。保持單一程序，避免重複執行排程。服務名為 ntunhs115。
-4. DNS 指向主機，取得該網域的 HTTPS 憑證。在專案專屬的 Nginx TLS server 區塊內設定 root 指向上述網站目錄，加入以下規則。
+4. DNS 指向主機，取得該網域的 HTTPS 憑證。在專案專屬的 Nginx TLS server 區塊內設定 root 指向上述網站目錄，`include` [安全標頭設定](deploy/nginx-security-headers.conf)，加入以下規則。
 
 ```nginx
 location /api/ {
@@ -76,7 +76,7 @@ location /assets/ { try_files $uri =404; }
 location / { try_files $uri $uri/ /index.html; }
 ```
 
-5. 執行 `sudo systemctl daemon-reload`、`sudo systemctl enable --now ntunhs115`、`sudo nginx -t && sudo systemctl reload nginx`。驗證首頁與 /api/docs 回 200，未登入的 /api/me 回 401，再測試兩種角色、匯入、預選與取消。更新前保存前版程式與資料庫備份，確認資料庫相容後才切回前版。
+5. 執行 `sudo systemctl daemon-reload`、`sudo systemctl enable --now ntunhs115`、`sudo nginx -t && sudo systemctl reload nginx`。驗證首頁回 200，未登入的 /api/me 回 401，再測試兩種角色、匯入、預選與取消。更新前保存前版程式與資料庫備份，確認資料庫相容後才切回前版。
 
 ## 全新主機部署（Docker Compose 與 Caddy）
 
@@ -106,6 +106,6 @@ location / { try_files $uri $uri/ /index.html; }
 
 展示模式僅在瀏覽器切換模擬角色，不會連入正式 API。正式模式使用帳密與伺服器工作階段。
 
-在 backend 的虛擬環境執行 `python -m unittest discover -s tests -v`，在 frontend 執行 `npm ci` 和 `npm run build`。[CI 定義](.github/workflows/ci.yml) 包含上述檢查。資安檢測結果另以對應提交版本的原始報告為準。
+在 backend 的虛擬環境執行 `pip install -r requirements-dev.txt` 與 `python -m unittest discover -s tests -v`（設定 `TEST_DATABASE_URL` 指向可建立資料庫的 PostgreSQL 時，才會執行 API 整合測試），在 frontend 執行 `npm ci` 和 `npm run build`。[CI 定義](.github/workflows/ci.yml) 包含上述檢查。資安檢測方法、結果與原始報告見 [資安檢測報告](docs/security/README.md)。
 
-[小組提交摘要](docs/commits.md) · [整合分支歷史](https://github.com/jay940106happy/ntunhs-course/commits/develop/) · [主分支歷史](https://github.com/jay940106happy/ntunhs-course/commits/main/)
+[團隊分工](docs/team.md) · [小組提交摘要](docs/commits.md) · [整合分支歷史](https://github.com/jay940106happy/ntunhs-course/commits/develop/) · [主分支歷史](https://github.com/jay940106happy/ntunhs-course/commits/main/)

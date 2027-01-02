@@ -1,0 +1,53 @@
+Run started:2027-01-02 06:19:38.528863+00:00
+
+Test results:
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: backend/app/jobs.py:6:0
+5	import os
+6	import subprocess
+7	from datetime import datetime, timedelta
+
+--------------------------------------------------
+>> Issue: [B607:start_process_with_partial_path] Starting a process with a partial executable path
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b607_start_process_with_partial_path.html
+   Location: backend/app/jobs.py:73:8
+72	        env = {**os.environ, "PGPASSWORD": info.pop("password", os.environ.get("PGPASSWORD", ""))}   # 密碼不放進指令列
+73	        subprocess.run(["pg_dump", "--format=custom", f"--file={path}.tmp", f"--dbname={make_conninfo(**info)}"],
+74	                       env=env, check=True)
+75	        os.replace(path + ".tmp", path)                      # 完整寫好才改名，不會留下半份備份
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: backend/app/jobs.py:73:8
+72	        env = {**os.environ, "PGPASSWORD": info.pop("password", os.environ.get("PGPASSWORD", ""))}   # 密碼不放進指令列
+73	        subprocess.run(["pg_dump", "--format=custom", f"--file={path}.tmp", f"--dbname={make_conninfo(**info)}"],
+74	                       env=env, check=True)
+75	        os.replace(path + ".tmp", path)                      # 完整寫好才改名，不會留下半份備份
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 1336
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 3
+		Medium: 0
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 0
+		Medium: 0
+		High: 3
+Files skipped (0):

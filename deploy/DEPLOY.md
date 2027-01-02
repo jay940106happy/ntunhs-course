@@ -16,10 +16,10 @@
 
 ## 初次部署
 
-1. 將 Repository 的 `codex/final-submission` 分支 clone 到伺服器：
+1. 將 Repository 的 `main` 分支 clone 到伺服器：
 
    ```bash
-   git clone -b codex/final-submission https://github.com/jay940106happy/ntunhs-course.git
+   git clone https://github.com/jay940106happy/ntunhs-course.git
    cd ntunhs-course
    ```
 
@@ -54,16 +54,25 @@
 
    指令會互動式要求輸入密碼。不要將正式帳密貼到公開 Issue、聊天或程式碼。
 
-6. 驗證首頁與 API 文件：`https://你的網域/`、`https://你的網域/api/docs`。確認登入 Cookie、課程查詢及登出正常。
+6. 驗證首頁 `https://你的網域/` 回 200、未登入的 `/api/me` 回 401。確認登入 Cookie、課程查詢及登出正常。正式環境不開放 `/api/docs`。
 
 ## 更新版本
 
 ```bash
-git pull --ff-only origin codex/final-submission
+git pull --ff-only origin main
 docker compose up -d --build
 ```
 
-更新後檢查 `docker compose ps`、`docker compose logs --tail=100 backend web` 與 `/api/docs`。
+更新後檢查 `docker compose ps`、`docker compose logs --tail=100 backend web`。
+
+從舊版（容器以 root 執行）升級時，啟動前要先把既有 volume 交給新的非 root 帳號，只需執行一次：
+
+```bash
+docker compose build
+docker compose run --rm --no-deps --user root backend chown -R app:app /backups
+docker compose run --rm --no-deps --user root web chown -R app /data /config
+docker compose up -d
+```
 
 ## 備份
 
