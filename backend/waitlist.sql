@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS offering_waitlist (
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  offering_id INTEGER NOT NULL REFERENCES offerings(id) ON DELETE CASCADE,
+  student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  in_app BOOLEAN NOT NULL DEFAULT true,
+  email BOOLEAN NOT NULL DEFAULT false,
+  UNIQUE (offering_id, student_id),
+  CHECK (in_app OR email)
+);
+ALTER TABLE offering_waitlist ADD COLUMN IF NOT EXISTS notified_at TIMESTAMPTZ;
+ALTER TABLE offering_waitlist ADD COLUMN IF NOT EXISTS email_sent_at TIMESTAMPTZ;
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS offering_id INTEGER REFERENCES offerings(id) ON DELETE SET NULL;

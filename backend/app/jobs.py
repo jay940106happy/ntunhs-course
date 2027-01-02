@@ -9,8 +9,18 @@ from datetime import datetime, timedelta
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from . import db as database
-
-from .core import TAIPEI, ApiError, audit, not_found, notify_admins, one, rows, tx, utc, value
+from .core import (
+    TAIPEI,
+    ApiError,
+    audit,
+    not_found,
+    notify_admins,
+    one,
+    rows,
+    tx,
+    utc,
+    value,
+)
 
 log = logging.getLogger("uvicorn.error")
 KEEP_BACKUPS, KEEP_AUDIT_DAYS = 30, 400                      # 稽核日誌至少要留 1 年

@@ -5,6 +5,7 @@ from pathlib import Path
 
 import psycopg
 from dotenv import load_dotenv
+from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from psycopg.rows import dict_row
 
@@ -28,23 +29,23 @@ def tx(db):
         yield
 
 
-def one(db, sql, *args):
-    return db.execute(sql, args or None).fetchone()
+def one(db, sql_text, *args):
+    return db.execute(sql_text, args or None).fetchone()
 
 
-def rows(db, sql, *args):
-    return db.execute(sql, args or None).fetchall()
+def rows(db, sql_text, *args):
+    return db.execute(sql_text, args or None).fetchall()
 
 
-def value(db, sql, *args):
+def value(db, sql_text, *args):
     """第一列的第一欄；沒有資料時回傳 None。"""
-    row = one(db, sql, *args)
+    row = one(db, sql_text, *args)
     return next(iter(row.values())) if row else None
 
 
-def many(db, sql, args):
+def many(db, sql_text, args):
     with db.cursor() as cur:
-        cur.executemany(sql, args)
+        cur.executemany(sql_text, args)
 
 
 def create_database():
@@ -52,10 +53,11 @@ def create_database():
     name = conninfo_to_dict(DSN)["dbname"]
     with psycopg.connect(make_conninfo(DSN, dbname="postgres"), connect_timeout=10, **OPTIONS) as db:
         if not one(db, "SELECT 1 FROM pg_database WHERE datname=%s", name):
-            db.execute(psycopg.sql.SQL("CREATE DATABASE {} ENCODING 'UTF8' TEMPLATE template0").format(psycopg.sql.Identifier(name)))
+            db.execute(sql.SQL("CREATE DATABASE {} ENCODING 'UTF8' TEMPLATE template0").format(sql.Identifier(name)))
 
 
 def create_schema(db):
     with tx(db):
         if value(db, "SELECT to_regclass('offerings')") is None:
             db.execute((ROOT / "schema.sql").read_text(encoding="utf-8"))
+        db.execute((ROOT / "waitlist.sql").read_text(encoding="utf-8"))

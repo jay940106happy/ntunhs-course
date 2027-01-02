@@ -1,21 +1,23 @@
 """共用工具：資料庫連線、交易、錯誤格式、登入檢查。"""
 import hashlib
+import logging
 import os
 import secrets
 import smtplib
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from email.message import EmailMessage
 from typing import Annotated
 
 from fastapi import Cookie, Depends, Query
+from psycopg.types.json import Jsonb
+from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
-from psycopg.types.json import Jsonb
-from psycopg_pool import ConnectionPool
-
 from . import db as database
-from .db import many, one, rows, tx, value  # noqa: F401（給其他模組使用）
+from .db import many, one, rows, value
+
+tx = database.tx
 
 TAIPEI = timezone(timedelta(hours=8))
 SESSION_HOURS = 8
@@ -76,7 +78,7 @@ def like(text):
 # ---------- 時間：資料庫用 TIMESTAMPTZ，對外是 UTC 的 ISO 8601 ----------
 
 def utc(**delta):
-    return datetime.now(timezone.utc) + timedelta(**delta)
+    return datetime.now(UTC) + timedelta(**delta)
 
 
 def to_db(dt):
@@ -85,7 +87,7 @@ def to_db(dt):
 
 
 def iso(dt):
-    return dt and dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return dt and dt.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 # ---------- 稽核、通知、寄信 ----------
@@ -118,8 +120,8 @@ def new_reset_link(db, user_id):
 
 def send_reset_mail(to, name, link):
     host = os.environ.get("SMTP_HOST")
-    if not host:                                   # 開發模式：沒有設定寄信服務時印在終端機
-        print(f"[未設定 SMTP_HOST，信件未寄出] {to} 設定密碼：{link}", flush=True)
+    if not host:
+        logging.getLogger(__name__).warning("未設定 SMTP_HOST，未寄出密碼設定信")
         return
     msg = EmailMessage()
     msg["Subject"], msg["From"], msg["To"] = "設定密碼：北護選課預選模擬系統", os.environ["MAIL_FROM"], to
@@ -134,7 +136,7 @@ def send_reset_mail(to, name, link):
 
 def current_user(db: Db, session: Annotated[str | None, Cookie()] = None):
     user = session and one(db, """SELECT u.*, s.token_hash FROM sessions s JOIN users u ON u.id=s.user_id
-        WHERE s.token_hash=%s AND s.expires_at>%s AND u.status<>'DISABLED'""", digest(session), utc())
+        WHERE s.token_hash=%s AND s.expires_at>%s AND u.status='ACTIVE'""", digest(session), utc())
     if not user:
         raise ApiError(401, "NOT_LOGGED_IN", "尚未登入或登入已失效", "請重新登入")
     return user

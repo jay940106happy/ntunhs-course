@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api } from './api'
+import { api, isAdminPreview, isDemoPreview } from './api'
 import eye from './assets/eye.svg'
 import alertIcon from './assets/alert.svg'
 
@@ -10,12 +10,16 @@ export default function Login({ onSuccess }) {
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
-  async function submit(e) {
+  function submit(e) {
     e.preventDefault()
+    return signIn({ loginId, password })
+  }
+
+  async function signIn(body) {
     setBusy(true)
     try {
-      await api('/auth/login', { method: 'POST', body: { loginId, password } })
-      onSuccess()
+      const { user } = await api('/auth/login', { method: 'POST', body })
+      onSuccess(user)
     } catch (err) {
       setError(err)
       setPassword('')
@@ -24,13 +28,41 @@ export default function Login({ onSuccess }) {
     }
   }
 
+  const [forgot, setForgot] = useState(false)
+  const [message, setMessage] = useState('')
+  if (forgot) return <form className="card" onSubmit={async e => {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      const result = await api('/auth/forgot-password', { method: 'POST', body: { loginId } })
+      setMessage(result.message)
+    } catch (err) { setMessage(err.message) }
+    finally { setBusy(false) }
+  }}>
+    <h1>忘記密碼</h1>
+    <label>帳號<span className="input"><input required maxLength={30} value={loginId} onChange={e => setLoginId(e.target.value)}/></span></label>
+    <p role="status">{message || '重設連結會寄至登記信箱，30 分鐘內有效。'}</p>
+    <button className="primary" disabled={busy}>寄送重設連結</button>
+    <button className="course-button" type="button" onClick={() => setForgot(false)}>返回登入</button>
+  </form>
+  if (isDemoPreview) return (
+    <section className="card">
+      <h1>課程系統展示</h1>
+      <p className="muted">僅使用瀏覽器內的示範資料，不需輸入帳號密碼。</p>
+      <button type="button" className="primary" disabled={busy}
+        onClick={() => signIn({ loginId: 'demo' })}>進入學生展示</button>
+      {isAdminPreview && <button type="button" className="course-button" disabled={busy}
+        onClick={() => signIn({ loginId: 'admin-demo' })}>進入管理者展示</button>}
+      {error && <p role="alert">{error.message}</p>}
+    </section>
+  )
+
   return (
     <form className="card" onSubmit={submit}>
-      <div>
-        <h1>校務帳號登入</h1>
-        <p className="muted">請使用校務帳號登入，查詢課程並規劃課表。</p>
+      <div><h1>選課模擬系統登入</h1>
+        <p className="muted">請使用系統帳號登入，查詢課程並規劃課表。</p>
       </div>
-      <label>校務帳號
+      <label>帳號
         <span className="input">
           <input value={loginId} onChange={(e) => setLoginId(e.target.value)} autoComplete="username" maxLength={30} required />
         </span>
@@ -51,6 +83,7 @@ export default function Login({ onSuccess }) {
         </div>
       )}
       <button className="primary" disabled={busy}>{busy ? '登入中…' : error ? '重新登入' : '登入'}</button>
+      {!isDemoPreview && <button type="button" className="text-link" onClick={() => { setForgot(true); setMessage(''); setPassword('') }}>忘記密碼</button>}
     </form>
   )
 }

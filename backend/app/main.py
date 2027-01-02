@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from . import account, admin, courses, jobs, preselection
+from . import account, admin, courses, jobs, preselection, waitlist
 from .core import ApiError, pool
 from .db import connect, create_schema
 
@@ -33,7 +33,7 @@ async def lifespan(app):
 
 app = FastAPI(title="北護智慧選課預選模擬系統", version="1.0", lifespan=lifespan,
               docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
-for r in (account.router, courses.router, preselection.router, admin.router):
+for r in (account.router, courses.router, preselection.router, waitlist.router, admin.router):
     app.include_router(r, prefix="/api")
 
 MESSAGES = {"missing": "必填", "extra_forbidden": "不支援的欄位", "string_too_short": "不能空白", "string_too_long": "內容太長",

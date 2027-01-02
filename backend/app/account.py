@@ -8,8 +8,24 @@ from argon2.exceptions import VerificationError
 from fastapi import APIRouter, BackgroundTasks, Response
 from pydantic import Field
 
-from .core import (SESSION_HOURS, ApiError, Body, Db, Page, User, audit, digest, iso, new_reset_link, notify_admins,
-                   one, send_reset_mail, tx, utc, value)
+from .core import (
+    SESSION_HOURS,
+    ApiError,
+    Body,
+    Db,
+    Page,
+    User,
+    audit,
+    digest,
+    iso,
+    new_reset_link,
+    notify_admins,
+    one,
+    send_reset_mail,
+    tx,
+    utc,
+    value,
+)
 
 router = APIRouter(tags=["登入與個人"])
 hasher = PasswordHasher()
@@ -64,6 +80,7 @@ def login(body: Login, response: Response, db: Db):
                 audit(db, u["id"], "LOGIN_FAILED")
                 if fails == MAX_FAILS:
                     db.execute("UPDATE users SET status='LOCKED' WHERE id=%s", (u["id"],))
+                    db.execute("DELETE FROM sessions WHERE user_id=%s", (u["id"],))
                     audit(db, u["id"], "ACCOUNT_LOCKED")
                     notify_admins(db, f"帳號 {u['login_id']}（{u['name']}）連續登入失敗 {MAX_FAILS} 次，已鎖定。")
             if fails >= MAX_FAILS:
@@ -177,3 +194,9 @@ def notifications(user: User, db: Db, page: Page):
 def read_notification(notification_id: int, user: User, db: Db):
     db.execute("UPDATE notifications SET read_at=now() WHERE id=%s AND user_id=%s AND read_at IS NULL",
                (notification_id, user["id"]))
+
+
+@router.post("/me/notifications/read-all", status_code=204)
+def read_all_notifications(user: User, db: Db):
+    """只標記目前登入者的通知，不能影響其他帳號。"""
+    db.execute("UPDATE notifications SET read_at=now() WHERE user_id=%s AND read_at IS NULL", (user["id"],))
