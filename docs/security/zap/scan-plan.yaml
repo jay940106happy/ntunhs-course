@@ -1,0 +1,30 @@
+env:
+  contexts:
+    - name: app
+      urls: ["https://localhost:8443"]
+      excludePaths: [".*/api/auth/logout.*"]
+  parameters: {failOnError: true, progressToStdout: true}
+jobs:
+  - type: alertFilter
+    alertFilters:
+      - ruleId: 6
+        newRisk: "False Positive"
+        context: app
+        url: "https://localhost:8443/api/auth/forgot-password"
+        parameter: loginId
+  - type: openapi
+    parameters: {apiFile: "./stack/openapi.json", targetUrl: "https://localhost:8443", context: app}
+  - type: spider
+    parameters: {context: app, maxDuration: 3}
+  - type: spiderAjax
+    parameters: {context: app, maxDuration: 3, browserId: chrome-headless}
+  - type: passiveScan-wait
+    parameters: {maxDuration: 5}
+  - type: activeScan
+    parameters: {context: app, maxScanDurationInMins: 20}
+  - type: passiveScan-wait
+    parameters: {maxDuration: 5}
+  - type: report
+    parameters: {template: traditional-html, reportDir: "./zaprep", reportFile: "zap-admin.html", reportTitle: "ZAP scan (admin)"}
+  - type: report
+    parameters: {template: traditional-json, reportDir: "./zaprep", reportFile: "zap-admin.json"}

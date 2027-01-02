@@ -108,4 +108,4 @@ location / { try_files $uri $uri/ /index.html; }
 
 在 backend 的虛擬環境執行 `pip install -r requirements-dev.txt` 與 `python -m unittest discover -s tests -v`（設定 `TEST_DATABASE_URL` 指向可建立資料庫的 PostgreSQL 時，才會執行 API 整合測試），在 frontend 執行 `npm ci` 和 `npm run build`。[CI 定義](.github/workflows/ci.yml) 包含上述檢查。資安檢測方法、結果與原始報告見 [資安檢測報告](docs/security/README.md)。
 
-[小組提交摘要](docs/commits.md) · [整合分支歷史](https://github.com/jay940106happy/ntunhs-course/commits/develop/) · [主分支歷史](https://github.com/jay940106happy/ntunhs-course/commits/main/)
+[團隊分工](docs/team.md) · [小組提交摘要](docs/commits.md) · [整合分支歷史](https://github.com/jay940106happy/ntunhs-course/commits/develop/) · [主分支歷史](https://github.com/jay940106happy/ntunhs-course/commits/main/)
