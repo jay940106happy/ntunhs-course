@@ -1,6 +1,7 @@
 """啟動：uvicorn app.main:app --reload　　文件：http://localhost:8000/api/docs"""
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 
 import psycopg
@@ -31,8 +32,10 @@ async def lifespan(app):
     pool.close()
 
 
-app = FastAPI(title="北護智慧選課預選模擬系統", version="1.0", lifespan=lifespan,
-              docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
+# 互動式 API 文件會從外部 CDN 載入腳本，只在開發時以 API_DOCS=1 開啟
+DOCS = os.environ.get("API_DOCS") == "1"
+app = FastAPI(title="北護智慧選課預選模擬系統", version="1.0", lifespan=lifespan, redoc_url=None,
+              docs_url="/api/docs" if DOCS else None, openapi_url="/api/openapi.json" if DOCS else None)
 for r in (account.router, courses.router, preselection.router, waitlist.router, admin.router):
     app.include_router(r, prefix="/api")
 

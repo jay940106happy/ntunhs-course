@@ -10,9 +10,10 @@ import re
 import sys
 
 import psycopg
+from psycopg import sql
 from psycopg.types.json import Jsonb
 
-from .db import connect, create_database, create_schema, many, one, rows, tx, value
+from .db import connect, create_database, create_schema, insert, many, one, rows, tx, update, value
 
 # 沒有公開名額時的假設值 = 115 學年度備註中真實上限的中位數（大學部 59 筆、研究所 3 筆）
 ASSUMED_UNDERGRAD, ASSUMED_GRADUATE = 55, 16
@@ -48,8 +49,8 @@ def parse_weeks(text):
 
 
 def get_id(db, table, name):
-    return (value(db, f"SELECT id FROM {table} WHERE name=%s", name)
-            or value(db, f"INSERT INTO {table}(name) VALUES (%s) RETURNING id", name))
+    query = sql.SQL("SELECT id FROM {} WHERE name=%s").format(sql.Identifier(table))
+    return value(db, query, name) or insert(db, table, {"name": name})
 
 
 def import_row(db, term, r, source="REMARK"):
@@ -93,8 +94,7 @@ def import_row(db, term, r, source="REMARK"):
                "enrolled": enrolled, "seats_as_of": r.get("資料時間") or "未提供", "remark": r.get("備註") or None}
     if old is None:
         val.update(term_code=term, full_code=code)
-        oid = value(db, f"INSERT INTO offerings({','.join(val)}) VALUES ({','.join(['%s'] * len(val))}) RETURNING id",
-                    *val.values())
+        oid = insert(db, "offerings", val)
     else:
         oid = old["id"]
         old_slots = {(x["weekday"], x["period"]) for x in rows(db, "SELECT * FROM offering_slots WHERE offering_id=%s", oid)}
@@ -105,7 +105,7 @@ def import_row(db, term, r, source="REMARK"):
                    or any(old[k] != val[k] for k in ("classroom", "week_mask"))
                    or (old["capacity"] != capacity and "ASSUMED" not in (source, old["capacity_source"])))
         val["version"] = old["version"] + changed
-        db.execute(f"UPDATE offerings SET {','.join(k + '=%s' for k in val)} WHERE id=%s", (*val.values(), oid))
+        update(db, "offerings", oid, val)
         db.execute("DELETE FROM offering_slots WHERE offering_id=%s", (oid,))
         db.execute("DELETE FROM offering_teachers WHERE offering_id=%s", (oid,))
     many(db, "INSERT INTO offering_slots VALUES (%s,%s,%s)", [(oid, d, p) for d, p in sorted(slots)])

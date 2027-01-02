@@ -34,7 +34,7 @@ from .core import (
     value,
 )
 from .courses import get_offering, to_json
-from .db import connect
+from .db import connect, insert, update
 from .import_courses import check_header, ensure_term, import_row, import_rows
 from .jobs import archive_term
 from .preselection import open_term, renumber
@@ -280,7 +280,7 @@ def create_user(body: NewUser, user: Admin, db: Db, tasks: BackgroundTasks):
         check_user(db, data)
         if one(db, "SELECT 1 FROM users WHERE login_id=%s", body.login_id):
             raise ApiError(409, "USER_EXISTS", "帳號重複", "請確認學號或員工編號")
-        uid = value(db, f"INSERT INTO users({','.join(data)}) VALUES ({','.join(['%s'] * len(data))}) RETURNING id", *data.values())
+        uid = insert(db, "users", data)
         link = new_reset_link(db, uid)
         audit(db, user["id"], "USER_CREATE", userId=uid)
     tasks.add_task(send_reset_mail, body.email, body.name, link)
@@ -298,7 +298,7 @@ def update_user(user_id: int, body: EditUser, user: Admin, db: Db):
         check_user(db, {**dict(get_user(db, user_id)), **change})
         if change.get("status") == "ACTIVE":
             change["failed_count"] = 0
-        db.execute(f"UPDATE users SET {','.join(k + '=%s' for k in change)} WHERE id=%s", (*change.values(), user_id))
+        update(db, "users", user_id, change)
         if change.get("status") == "DISABLED":
             db.execute("DELETE FROM sessions WHERE user_id=%s", (user_id,))
             db.execute("UPDATE password_reset_tokens SET used_at=now() WHERE user_id=%s AND used_at IS NULL", (user_id,))

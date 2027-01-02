@@ -3,6 +3,7 @@ from collections import defaultdict
 from typing import Annotated
 
 from fastapi import APIRouter, Query
+from psycopg import sql
 
 from .core import Db, Page, User, iso, like, not_found, one, rows
 
@@ -56,7 +57,8 @@ def get_offering(db, offering_id):
 @router.get("/meta")
 def meta(user: User, db: Db):
     def values(column):
-        return [r[column] for r in rows(db, f"SELECT DISTINCT {column} FROM offerings WHERE deleted_at IS NULL ORDER BY 1")]
+        query = sql.SQL("SELECT DISTINCT {} FROM offerings WHERE deleted_at IS NULL ORDER BY 1").format(sql.Identifier(column))
+        return [r[column] for r in rows(db, query)]
     return {
         "terms": [{"code": t["code"], "name": t["name"], "archiveAt": iso(t["archive_at"]), "archived": bool(t["archived_at"])}
                   for t in rows(db, "SELECT * FROM terms ORDER BY code DESC")],
@@ -87,14 +89,17 @@ def search(user: User, db: Db, page: Page, term: str,
            period: Annotated[int | None, Query(ge=1, le=14)] = None,
            keyword: Annotated[str | None, Query(max_length=100)] = None):
     where, args = ["o.term_code=%s", "o.deleted_at IS NULL"], [term]
-    for column, value in (("o.department_id", department_id), ("o.program", program), ("o.grade", grade), ("o.category", category)):
+    exact = (("o.department_id=%s", department_id), ("o.program=%s", program),
+             ("o.grade=%s", grade), ("o.category=%s", category))
+    for condition, value in exact:
         if value not in (None, ""):
-            where.append(f"{column}=%s")
+            where.append(condition)
             args.append(value)
-    for column, value in (("o.program", division), ("o.program", degree),
-                          ("o.class_name", class_name), ("o.classroom", classroom)):
+    partial = (("o.program ILIKE %s", division), ("o.program ILIKE %s", degree),
+               ("o.class_name ILIKE %s", class_name), ("o.classroom ILIKE %s", classroom))
+    for condition, value in partial:
         if value and value.strip():
-            where.append(f"{column} ILIKE %s")
+            where.append(condition)
             args.append(like(value.strip()))
     if seats == "available":
         where.append("o.enrolled IS NOT NULL AND o.enrolled < o.capacity")
@@ -104,9 +109,9 @@ def search(user: User, db: Db, page: Page, term: str,
         where.append("EXISTS (SELECT 1 FROM offering_teachers x WHERE x.offering_id=o.id AND x.teacher_id=%s)")
         args.append(teacher_id)
     if weekday or period:                       # 星期與節次要符合同一個時段
-        where.append("EXISTS (SELECT 1 FROM offering_slots s WHERE s.offering_id=o.id"
-                     + (" AND s.weekday=%s" if weekday else "") + (" AND s.period=%s" if period else "") + ")")
-        args += [v for v in (weekday, period) if v]
+        where.append("""EXISTS (SELECT 1 FROM offering_slots s WHERE s.offering_id=o.id
+            AND (%s::int IS NULL OR s.weekday=%s) AND (%s::int IS NULL OR s.period=%s))""")
+        args += [weekday, weekday, period, period]
     if keyword and keyword.strip():
         where.append("""(c.name_zh ILIKE %s ESCAPE '\\' OR c.name_en ILIKE %s ESCAPE '\\' OR o.full_code ILIKE %s ESCAPE '\\'
             OR EXISTS (SELECT 1 FROM offering_teachers x JOIN teachers t ON t.id=x.teacher_id

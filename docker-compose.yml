@@ -20,6 +20,7 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-course_app}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-course_sim}
       COOKIE_SECURE: "1"
+      API_DOCS: ${API_DOCS:-0}
       SITE_URL: https://${SITE_DOMAIN:?Set SITE_DOMAIN in .env}
       TZ: Asia/Taipei
       BACKUP_DIR: /backups

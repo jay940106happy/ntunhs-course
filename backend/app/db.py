@@ -48,12 +48,33 @@ def many(db, sql_text, args):
         cur.executemany(sql_text, args)
 
 
+def insert(db, table, values):
+    """新增一列並回傳 id。表名與欄位名一律以識別字跳脫，值一律參數化。"""
+    query = sql.SQL("INSERT INTO {} ({}) VALUES ({}) RETURNING id").format(
+        sql.Identifier(table),
+        sql.SQL(",").join(map(sql.Identifier, values)),
+        sql.SQL(",").join(sql.Placeholder() * len(values)))
+    return value(db, query, *values.values())
+
+
+def update(db, table, row_id, changes):
+    """依 id 更新指定欄位。跳脫與參數化方式同 insert。"""
+    assignments = sql.SQL(",").join(sql.SQL("{}=%s").format(sql.Identifier(k)) for k in changes)
+    query = sql.SQL("UPDATE {} SET {} WHERE id=%s").format(sql.Identifier(table), assignments)
+    # 誤報：query 是 psycopg.sql 組合物件，識別字已跳脫、值已參數化（本專案未使用 SQLAlchemy）
+    # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+    db.execute(query, (*changes.values(), row_id))
+
+
 def create_database():
     """資料庫不存在就建立（帳號需有建立資料庫的權限）。"""
     name = conninfo_to_dict(DSN)["dbname"]
     with psycopg.connect(make_conninfo(DSN, dbname="postgres"), connect_timeout=10, **OPTIONS) as db:
         if not one(db, "SELECT 1 FROM pg_database WHERE datname=%s", name):
-            db.execute(sql.SQL("CREATE DATABASE {} ENCODING 'UTF8' TEMPLATE template0").format(sql.Identifier(name)))
+            query = sql.SQL("CREATE DATABASE {} ENCODING 'UTF8' TEMPLATE template0").format(sql.Identifier(name))
+            # 誤報：query 是 psycopg.sql 組合物件，識別字已跳脫、值已參數化（本專案未使用 SQLAlchemy）
+            # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+            db.execute(query)
 
 
 def create_schema(db):

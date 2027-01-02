@@ -5,6 +5,7 @@ from collections import defaultdict
 from typing import Annotated
 
 from fastapi import APIRouter
+from psycopg import sql
 from psycopg.types.json import Jsonb
 from pydantic import Field
 
@@ -66,17 +67,21 @@ def credit_rule(db, user, term):
                term, user["department_id"], user["grade"])
 
 
+CLASHES = sql.SQL("""SELECT a.id AS a, b.id AS b, s.weekday, s.period FROM {left}
+    JOIN offering_slots s ON s.offering_id=a.id
+    JOIN offering_slots t ON t.weekday=s.weekday AND t.period=s.period
+    JOIN offerings b ON b.id=t.offering_id AND b.id<>a.id AND (a.week_mask & b.week_mask)<>0
+    JOIN preselection_items j ON j.offering_id=b.id AND j.list_id=%s
+    WHERE {where} ORDER BY s.weekday, s.period""")
+
+
 def conflicts(db, lid, offering_id=None):
     """清單內的衝堂配對。指定 offering_id 時，改為檢查「準備加入的課」與清單的衝堂。"""
     left = "offerings a" if offering_id else "preselection_items i JOIN offerings a ON a.id=i.offering_id"
     where, args = ("a.id=%s", [offering_id]) if offering_id else ("i.list_id=%s", [lid])
     out = defaultdict(lambda: defaultdict(list))
-    for r in rows(db, f"""SELECT a.id AS a, b.id AS b, s.weekday, s.period FROM {left}
-            JOIN offering_slots s ON s.offering_id=a.id
-            JOIN offering_slots t ON t.weekday=s.weekday AND t.period=s.period
-            JOIN offerings b ON b.id=t.offering_id AND b.id<>a.id AND (a.week_mask & b.week_mask)<>0
-            JOIN preselection_items j ON j.offering_id=b.id AND j.list_id=%s
-            WHERE {where} ORDER BY s.weekday, s.period""", lid, *args):
+    query = CLASHES.format(left=sql.SQL(left), where=sql.SQL(where))
+    for r in rows(db, query, lid, *args):
         out[r["a"]][r["b"]].append((r["weekday"], r["period"]))
     return out
 

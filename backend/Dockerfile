@@ -9,5 +9,10 @@ RUN apt-get update \
 COPY app ./app
 COPY data ./data
 COPY schema.sql waitlist.sql ./
+# 以非 root 帳號執行；只有備份目錄需要寫入權限
+RUN useradd --system --uid 10001 app \
+    && mkdir /backups \
+    && chown app:app /backups
+USER app
 EXPOSE 8000
 CMD ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000"]

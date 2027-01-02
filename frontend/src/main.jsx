@@ -6,6 +6,10 @@ import CourseSearch from './CourseSearch'
 import StudentHeader from './StudentHeader'
 import cap from './assets/cap.svg'
 import check from './assets/check.svg'
+import '@fontsource/noto-sans-tc/400.css'
+import '@fontsource/noto-sans-tc/500.css'
+import '@fontsource/noto-sans-tc/600.css'
+import '@fontsource/noto-sans-tc/700.css'
 import './styles.css'
 
 const AdminApp = lazy(() => import('./admin/AdminApp'))
